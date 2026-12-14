@@ -502,8 +502,14 @@ func TestDoPull_ReportsConfigFile(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &pulled); err != nil {
 		t.Fatalf("json.Unmarshal() error = %v, output = %s", err, out.String())
 	}
+	if len(pulled.Files) != 2 {
+		t.Fatalf("reported files = %d, want exactly 2; output = %s", len(pulled.Files), out.String())
+	}
 	got := make(map[string]string)
 	for _, f := range pulled.Files {
+		if _, ok := got[f.Path]; ok {
+			t.Fatalf("file %q reported more than once; output = %s", f.Path, out.String())
+		}
 		got[f.Path] = f.MediaType
 	}
 	want := map[string]string{

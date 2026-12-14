@@ -300,6 +300,7 @@ func doPull(ctx context.Context, src oras.ReadOnlyTarget, dst oras.GraphTarget, 
 		_ = stopTrack()
 	}()
 	var printed sync.Map
+	var reported sync.Map
 	var getConfigOnce sync.Once
 	// titledConfig is the config named by --config. The name is not in the
 	// manifest, so the config is reported as a pulled file when it is copied.
@@ -384,7 +385,9 @@ func doPull(ctx context.Context, src oras.ReadOnlyTarget, dst oras.GraphTarget, 
 	}
 	opts.PostCopy = func(ctx context.Context, desc ocispec.Descriptor) error {
 		if config := titledConfig.Load(); config != nil && content.Equal(desc, *config) && desc.Annotations[ocispec.AnnotationTitle] == configPath {
-			if err := metadataHandler.OnFilePulled(configPath, po.Output, desc, po.Path); err != nil {
+			if err := notifyOnce(&reported, desc, func(ocispec.Descriptor) error {
+				return metadataHandler.OnFilePulled(configPath, po.Output, desc, po.Path)
+			}); err != nil {
 				return err
 			}
 		}
